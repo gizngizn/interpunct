@@ -56,6 +56,7 @@ const projects =
     : first(allProjects, fm.projects ?? 0);
 const allPublications = fm.publications === undefined ? [] : await getPublications();
 const publications = first(allPublications, fm.publications ?? 0);
+const text = (await Astro.slots.render("default"))?.trim();
 ---
 
 <Base
@@ -75,9 +76,7 @@ const publications = first(allPublications, fm.publications ?? 0);
         </button>
       )}
     </div>
-    <div class="prose measure">
-      <slot />
-    </div>
+    {text && <div class="prose measure" set:html={text} />}
     {fm.links && site.links.length > 0 && <Links />}
 
     {posts.length > 0 && (
@@ -155,10 +154,21 @@ const publications = first(allPublications, fm.publications ?? 0);
     display: none;
   }
 
+  /* No visible title and no text: the links come first, without the gap above. */
+  .heading:has(.visually-hidden) + :global(.links) {
+    margin-top: calc(-1 * var(--pad, 0px));
+  }
+
   /* No visible title: the text itself lines up with the name in the sidebar. */
   @media (min-width: 62rem) {
     .heading:has(.visually-hidden) + .prose {
       margin-top: calc((1.5 * var(--text-sm) - var(--leading-prose) * var(--text-base)) / 2);
+    }
+
+    .heading:has(.visually-hidden) + :global(.links) {
+      margin-top: calc(
+        (1.5 * var(--text-sm) - var(--leading-prose) * var(--text-base)) / 2 - var(--pad, 0px)
+      );
     }
   }
 </style>
