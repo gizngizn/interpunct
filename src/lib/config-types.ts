@@ -64,4 +64,6 @@ export interface SiteConfig {
   search: boolean;
   /** Draw a link-preview image for every page when the site is built. */
   socialImages: boolean;
+  /** A link to the theme in the footer. */
+  credit: boolean;
 }

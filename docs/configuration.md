@@ -80,6 +80,10 @@ sends nothing anywhere. It is the only page that loads a script.
 `socialImages` draws a preview image for every page, with its title. A post or
 project with an `image` uses that instead.
 
+## Theme credit
+
+`credit` shows a link to the theme in the footer. Set it to `false` to remove it.
+
 ## Adding a language
 
 Copy `src/i18n/en.ts`, translate it, and add it to the list in `src/i18n/index.ts`. Then set `lang`.

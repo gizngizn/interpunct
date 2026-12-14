@@ -534,7 +534,8 @@ html:not(.js) .appearance {
   }
 
   .row-links,
-  .site-footer {
+  .site-footer,
+  .site-footer p {
     row-gap: calc(2 * var(--hit-block));
   }
 

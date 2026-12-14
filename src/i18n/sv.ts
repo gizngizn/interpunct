@@ -29,6 +29,7 @@ export const sv: Strings = {
 
   visit: "Besök",
   source: "Källkod",
+  credit: "Temat Interpunct",
   savePdf: "Spara som PDF",
 
   searchHint: "Sök i rubriker och text",

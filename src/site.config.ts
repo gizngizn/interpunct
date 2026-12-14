@@ -55,4 +55,5 @@ export const site: SiteConfig = {
 
   search: true,
   socialImages: true,
+  credit: true,
 };

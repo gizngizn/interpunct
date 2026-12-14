@@ -16,6 +16,7 @@ const years = year > site.since ? `${site.since}–${year}` : `${year}`;
     </span>
     {features.search && <a href="/search/">{t.search}</a>}
     {features.writing && <a href="/rss.xml">RSS</a>}
+    {site.credit && <a href="https://georgnaver.vercel.app/projects/interpunct/">{t.credit}</a>}
   </p>
   <div class="appearance" role="group" aria-label={t.appearance}>
     <button type="button" data-set-theme="system" aria-pressed="true">

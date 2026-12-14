@@ -28,6 +28,7 @@ export const en = {
 
   visit: "Visit",
   source: "Source",
+  credit: "Interpunct theme",
   savePdf: "Save as PDF",
 
   searchHint: "Search titles and text",
