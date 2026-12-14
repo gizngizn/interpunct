@@ -1,0 +1,256 @@
+---
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { nav } from "../lib/features";
+import Section from "../layouts/Section.astro";
+
+const t = strings(site.lang);
+// Wording with numbers in it, for the script: none, one, many.
+const counts = [t.searchResults(0), t.searchResults(1), t.searchResults(1000)];
+---
+
+<Section title={t.search} noindex>
+  <div class="finder">
+    <search class="measure">
+      <form
+        action="/search/"
+        id="search"
+        hidden
+        data-counts={counts.join("|")}
+        data-failed={t.searchFailed}
+      >
+        <label class="visually-hidden" for="q">
+          {t.searchHint}
+        </label>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          placeholder={t.searchHint}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </form>
+    </search>
+    <p id="status" class="status" role="status"></p>
+    <ul id="results" class="entry-list results" hidden></ul>
+  </div>
+  <noscript>
+    <p>{t.searchNeedsScript}</p>
+    <ul>
+      {nav.map((item) => (
+        <li>
+          <a href={item.href}>{item.label}</a>
+        </li>
+      ))}
+    </ul>
+  </noscript>
+</Section>
+
+<style>
+  /* Room for results, so the footer does not jump when they arrive. */
+  :global(.js) .finder {
+    min-height: 85vh;
+  }
+
+  input {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    letter-spacing: inherit;
+    appearance: none;
+  }
+
+  input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  /* The browser's clear button, in the theme's grey instead of its blue. */
+  input::-webkit-search-cancel-button {
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: -0.25rem;
+    background: var(--text-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='m7 7 10 10M17 7 7 17'/%3E%3C/svg%3E");
+    cursor: pointer;
+  }
+
+  input:focus-visible {
+    outline-offset: -1px;
+    border-radius: var(--radius);
+  }
+
+  .status {
+    min-height: 1.5em;
+    margin-block: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .results :global(mark) {
+    background: var(--bg-wash);
+    color: var(--text);
+  }
+</style>
+
+<script>
+  import type { SearchItem } from "./search.json";
+
+  const form = document.querySelector<HTMLFormElement>("#search")!;
+  const input = document.querySelector<HTMLInputElement>("#q")!;
+  const status = document.querySelector("#status")!;
+  const results = document.querySelector<HTMLUListElement>("#results")!;
+  const [none, one, many] = form.dataset.counts!.split("|");
+
+  /** Lower case and without accents, one character for one so positions still match. */
+  const fold = (s: string) =>
+    Array.from(s, (c) => {
+      const f = c.normalize("NFD")[0].toLowerCase();
+      return f.length === c.length ? f : c;
+    }).join("");
+
+  type Indexed = SearchItem & { f: { title: string; extra: string; text: string } };
+  let index: Promise<Indexed[]> | undefined;
+  const load = () =>
+    (index ??= fetch("/search.json")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((items: SearchItem[]) =>
+        items.map((i) => ({
+          ...i,
+          f: { title: fold(i.title), extra: fold(i.extra), text: fold(i.text) },
+        })),
+      )
+      .catch((error) => {
+        index = undefined; // so the next keystroke tries again
+        throw error;
+      }));
+
+  /** Every word must appear; titles count most, then tags, then text. */
+  function score(item: Indexed, words: string[]): number {
+    let total = 0;
+    for (const w of words) {
+      const at = item.f.title.indexOf(w);
+      const start = at === 0 || (at > 0 && /[^\p{L}\p{N}]/u.test(item.f.title[at - 1]));
+      const s =
+        (at !== -1 ? (start ? 12 : 8) : 0) +
+        (item.f.extra.includes(w) ? 5 : 0) +
+        Math.min(3, item.f.text.split(w).length - 1);
+      if (!s) return 0;
+      total += s;
+    }
+    return total;
+  }
+
+  /** Text with the words marked, as nodes: nothing from the index is parsed as HTML. */
+  function mark(text: string, folded: string, words: string[]): DocumentFragment {
+    const out = document.createDocumentFragment();
+    let i = 0;
+    while (i < text.length) {
+      let next = -1;
+      let length = 0;
+      for (const w of words) {
+        const at = folded.indexOf(w, i);
+        if (at !== -1 && (next === -1 || at < next || (at === next && w.length > length))) {
+          next = at;
+          length = w.length;
+        }
+      }
+      if (next === -1) break;
+      const m = document.createElement("mark");
+      m.textContent = text.slice(next, next + length);
+      out.append(text.slice(i, next), m);
+      i = next + length;
+    }
+    out.append(text.slice(i));
+    return out;
+  }
+
+  function excerpt(item: Indexed, words: string[]): DocumentFragment {
+    const hits = words.map((w) => item.f.text.indexOf(w)).filter((n) => n !== -1);
+    const at = hits.length ? Math.min(...hits) : 0;
+    let from = at < 60 ? 0 : item.text.lastIndexOf(" ", at - 40) + 1;
+    let to = item.text.indexOf(" ", from + 150);
+    if (to === -1) to = item.text.length;
+    const out = mark(item.text.slice(from, to), item.f.text.slice(from, to), words);
+    if (from > 0) out.prepend("… ");
+    if (to < item.text.length) out.append(" …");
+    return out;
+  }
+
+  function span(name: string, content: string | Node) {
+    const el = document.createElement("span");
+    el.className = name;
+    el.append(content);
+    return el;
+  }
+
+  let latest = 0;
+  async function run() {
+    const mine = ++latest;
+    const words = [...new Set(fold(input.value).split(/\s+/).filter(Boolean))];
+    const address = new URL(location.href);
+    if (input.value.trim()) address.searchParams.set("q", input.value.trim());
+    else address.searchParams.delete("q");
+    history.replaceState(history.state, "", address);
+
+    if (!words.length) {
+      results.hidden = true;
+      status.textContent = "";
+      return;
+    }
+    let items: Indexed[];
+    try {
+      items = await load();
+    } catch {
+      if (mine === latest) status.textContent = form.dataset.failed!;
+      return;
+    }
+    if (mine !== latest) return; // a later keystroke has taken over
+
+    const found = items
+      .map((item) => ({ item, s: score(item, words) }))
+      .filter((r) => r.s > 0)
+      .sort((a, b) => b.s - a.s);
+    results.replaceChildren(
+      ...found.slice(0, 30).map(({ item }) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = item.href;
+        const body = document.createElement("span");
+        body.append(span("title", mark(item.title, item.f.title, words)));
+        body.append(span("about", excerpt(item, words)));
+        a.append(body, span("years", item.when));
+        li.append(a);
+        return li;
+      }),
+    );
+    results.hidden = found.length === 0;
+    status.textContent =
+      found.length === 0
+        ? none
+        : found.length === 1
+          ? one
+          : many.replace("1000", String(found.length));
+  }
+
+  form.hidden = false;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    run();
+  });
+  input.addEventListener("focus", () => load().catch(() => {}), { once: true });
+  input.addEventListener("input", run);
+  const asked = new URLSearchParams(location.search).get("q");
+  if (asked) {
+    input.value = asked;
+    run();
+  }
+  input.focus();
+</script>

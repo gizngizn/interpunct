@@ -1,0 +1,116 @@
+/*
+ * Motion: native cross-document View Transitions. No router, no JavaScript.
+ * The browser snapshots the old page, loads the new one as usual, and
+ * animates between them. Browsers without support get ordinary, instant navigation.
+ *
+ * Three things move, briefly:
+ *   - the page content fades and settles up by a few pixels;
+ *   - the nav dot slides to the new section;
+ *   - a post's title glides from the list into place as the article heading
+ *     (the list side is named on demand by a small inline script in BaseHead).
+ * Everything else (masthead, footer) holds still.
+ */
+@view-transition {
+  navigation: auto;
+}
+
+/* Never make anyone wait for an animation: clicks pass straight through. */
+::view-transition {
+  pointer-events: none;
+}
+
+.nav-dot {
+  view-transition-name: nav-dot;
+}
+
+main {
+  view-transition-name: content;
+}
+
+.entry-title {
+  view-transition-name: post-title;
+}
+
+/* Shared elements (nav dot, post titles): a short, decelerating move. */
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The content: old fades out quickly, new fades in and rises 6px. */
+::view-transition-group(content) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(content) {
+  animation: 110ms ease-out both vt-fade-out;
+}
+
+::view-transition-new(content) {
+  animation: 240ms cubic-bezier(0.2, 0, 0, 1) 40ms both vt-rise-in;
+}
+
+/* Named elements present on only one side (the other post titles in a list)
+   leave and arrive with the content instead of lingering. */
+::view-transition-old(*):only-child {
+  animation: 110ms ease-out both vt-fade-out;
+}
+
+::view-transition-new(*):only-child {
+  animation: 240ms cubic-bezier(0.2, 0, 0, 1) 40ms both vt-rise-in;
+}
+
+/* Root (masthead, footer, background): identical on both pages, so its
+   default crossfade is invisible; keep it short so nothing lingers. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+/* Switching appearance: one plain crossfade of the whole page. */
+html.theme-switch::view-transition-old(*),
+html.theme-switch::view-transition-new(*) {
+  animation: 220ms ease both vt-fade-out;
+}
+
+html.theme-switch::view-transition-new(*) {
+  animation-name: vt-fade-in;
+}
+
+/* The appearance dot slides to the chosen option, like the nav dot. It is
+   only named during a switch: the footer sits at a different height on every
+   page, and a named dot would otherwise fly across the screen on navigation. */
+html.theme-switch .theme-dot {
+  view-transition-name: theme-dot;
+}
+
+/* Reduced motion: pages crossfade, nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+
+  ::view-transition-new(content),
+  ::view-transition-new(*):only-child {
+    animation-name: vt-fade-in;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

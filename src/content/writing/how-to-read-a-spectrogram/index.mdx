@@ -1,0 +1,97 @@
+---
+title: How to Read a Spectrogram
+description: A picture of sound, explained from the axes up, with enough Python to draw your own.
+date: 2026-05-21
+updated: 2026-08-02
+tags: [Fieldwork, Tools]
+---
+
+import Figure from "../../../components/Figure.astro";
+import song from "./song.png";
+
+A spectrogram is a picture of sound that you can read like a score. Time runs from left to right,
+pitch from bottom to top, and the darker the mark, the louder the sound. That is all of the theory.
+The rest is practice, and some of it can be had in an afternoon.
+
+<Figure
+  src={song}
+  alt="A spectrogram of three seconds of sound. A grey band of noise fills the lowest part. Above it are three rising whistles, a fast trill of short vertical strokes, and one long falling note with a fainter copy of itself an octave higher."
+>
+  Three seconds of invented birdsong. From left: three whistles, a trill, and a falling note with
+  its harmonic. The band along the bottom is the road.
+</Figure>
+
+## Start with the shapes
+
+Before you try to name anything, learn the four shapes that nearly everything is made of.
+
+- **A horizontal line** is a steady tone: a whistle, a hum, a fan.
+- **A slope** is a glide. The steeper it is, the faster the pitch is changing.
+- **A vertical line** is a click. It is so short that it has no pitch of its own, so it marks
+  every frequency at once.
+- **A haze** is noise: wind, water, tyres.
+
+A wren is a rapid alternation of slopes and verticals. A foghorn is one horizontal line and a lot
+of courage.
+
+## Harmonics
+
+Most sounds made by a throat or a string come as a stack: the note itself, and fainter copies at
+twice the frequency, three times, and so on. Beginners often count these as several birds. Look at
+the timing. If the lines begin, bend and end together, it is one voice.
+
+## The trade you cannot avoid
+
+To find the pitch of a sound you have to listen to it for a moment. The longer the moment, the
+surer you are of the pitch, and the less sure of exactly when it happened. No software gets around
+this; it only lets you choose.[^window]
+
+| Window       | You see clearly    | You lose         | Good for          |
+| ------------ | ------------------ | ---------------- | ----------------- |
+| 256 samples  | when things happen | fine pitch       | clicks and trills |
+| 1024 samples | a little of both   | a little of both | most birdsong     |
+| 4096 samples | exact pitch        | fast detail      | hums and whistles |
+
+If a trill looks like a smear, shorten the window. If a whistle looks like a plank, lengthen it.
+
+## Draw one
+
+This reads a mono WAV file and draws the picture. Change `window` and run it again; ten minutes of
+that teaches more than this page does.
+
+```python
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import spectrogram
+import matplotlib.pyplot as plt
+
+rate, sound = wavfile.read("wren.wav")
+window = 1024
+
+freq, time, power = spectrogram(sound, rate, nperseg=window, noverlap=window * 3 // 4)
+level = 10 * np.log10(power + 1e-12)
+
+# Show the loudest 60 dB; the rest is mostly the microphone.
+plt.pcolormesh(time, freq / 1000, level, vmin=level.max() - 60, cmap="Greys")
+plt.xlabel("Seconds")
+plt.ylabel("kHz")
+plt.savefig("wren.png", dpi=200)
+```
+
+### Two settings that mislead
+
+**The floor.** Show too many decibels and silence turns grey and interesting. Show too few and the
+quiet bird at the back disappears. Sixty is a fair place to start.
+
+**The ceiling.** A recording can only contain pitches up to half its sample rate. If everything
+stops at a ruler-straight line, that is the file and not the forest.
+
+## Then close it
+
+The picture is for checking what you heard. It is very good at that, and so persuasive that you may
+start listening with your eyes. I try to hear a recording through once before I look. When the
+picture then surprises me, I know which of us to ask.
+
+[^window]:
+    It is the same trade, with the same mathematics behind it, as the uncertainty principle
+    in physics. It is also the only time that comparison is justified.

@@ -1,0 +1,134 @@
+---
+/**
+ * Table of contents. Beside the text on wide screens, where it follows along;
+ * a closed disclosure above the text on narrow ones. Only one is ever visible.
+ */
+import type { MarkdownHeading } from "astro";
+import { site } from "../site.config";
+import { strings } from "../i18n";
+
+export interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const { contents: label } = strings(site.lang);
+---
+
+<details class="contents-top no-print">
+  <summary>{label}</summary>
+  <ol>
+    {headings.map((h) => (
+      <li class:list={{ sub: h.depth > 2 }}>
+        <a href={`#${h.slug}`}>{h.text}</a>
+      </li>
+    ))}
+  </ol>
+</details>
+<nav class="contents-side aside no-print" aria-label={label}>
+  <ol>
+    {headings.map((h) => (
+      <li class:list={{ sub: h.depth > 2 }}>
+        <a href={`#${h.slug}`}>{h.text}</a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+
+  .sub {
+    padding-left: 0.9em;
+  }
+
+  a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+
+  .contents-top {
+    margin-bottom: var(--space-8);
+    padding-block: var(--space-2);
+    border-block: 1px solid var(--border);
+  }
+
+  summary {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  summary:hover {
+    color: var(--text);
+  }
+
+  .contents-top ol {
+    margin-block: var(--space-2) var(--space-1);
+  }
+
+  .contents-top a {
+    display: block;
+    padding-block: var(--space-1);
+  }
+
+  @media (max-width: 61.99rem), (pointer: coarse) {
+    .contents-top {
+      padding-block: 0;
+    }
+
+    summary,
+    .contents-top a {
+      padding-block: var(--hit-block);
+    }
+
+    .contents-top ol {
+      margin-top: 0;
+    }
+
+    .contents-top li {
+      margin-top: 0;
+    }
+  }
+
+  .contents-side {
+    display: none;
+  }
+
+  @media (min-width: 62rem) {
+    .contents-top {
+      display: none;
+    }
+
+    .contents-side {
+      display: block;
+    }
+
+    .contents-side ol {
+      position: sticky;
+      top: var(--space-24);
+      max-height: calc(100vh - 2 * var(--space-24));
+      overflow-y: auto;
+      padding-top: 0.3em;
+      font-size: 0.8125rem;
+      line-height: 1.45;
+    }
+
+    .contents-side li + li {
+      margin-top: var(--space-2);
+    }
+  }
+</style>

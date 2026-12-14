@@ -1,0 +1,607 @@
+/* Base, layout and the few shared interface pieces. Prose lives in typography.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 100%;
+  line-height: var(--leading-normal);
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-text);
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 1px;
+}
+
+a {
+  color: var(--link);
+  text-decoration-line: underline;
+  text-decoration-color: var(--link-underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: var(--link-underline-hover);
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+
+/* Page and article titles. Larger text is set a little tighter. */
+.title-lg {
+  font-size: var(--text-lg);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-title);
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+time {
+  white-space: nowrap;
+}
+
+time,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden,
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-sm);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ Layout */
+
+/*
+ * Narrow screens: one column, the name and navigation on one line above the
+ * content. Wide screens: a sticky sidebar holding the name and navigation, a
+ * reading column, and a narrow right-hand column that carries dates.
+ */
+.page {
+  max-width: calc(var(--measure) + 2.5rem);
+  margin: 0 auto;
+  padding: var(--space-8) 1.25rem var(--space-16);
+}
+
+.masthead {
+  /* On a phone the name and menu are a step larger, and each row is 44px. */
+  --menu: calc((var(--text-sm) + var(--text-base)) / 2);
+  --name: calc(1.125 * var(--text-base));
+  --hit-block: calc((2.75rem - 1.5 * var(--menu)) / 2);
+  --hit-inline: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(2 * var(--hit-block)) var(--space-6);
+  margin-bottom: var(--space-12);
+  font-size: var(--menu);
+}
+
+.site-name {
+  position: relative;
+  font-size: var(--name);
+  line-height: calc(1.5 * var(--menu)); /* same line as the smaller nav links */
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+  letter-spacing: var(--tracking-heading);
+}
+
+.nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--hit-block)) calc(2 * var(--hit-inline));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Padding cancelled by an equal margin: a finger-sized target, same layout. */
+.nav a,
+.site-name,
+.appearance button,
+.site-footer a {
+  padding: var(--hit-block) var(--hit-inline);
+  margin: calc(-1 * var(--hit-block)) calc(-1 * var(--hit-inline));
+}
+
+.nav a {
+  display: inline-block;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.nav a:hover,
+.nav a[aria-current],
+.nav a.in-section {
+  color: var(--text);
+}
+
+.nav a[aria-current],
+.nav a.in-section {
+  font-weight: 500;
+}
+
+/* The current section is marked with a small dot: under the link
+   when the nav is a row, to its left when it is a column. Positioned
+   absolutely, so it never moves the text. A real element rather than a
+   pseudo-element so it can slide between items (see motion.css). */
+.nav a {
+  position: relative;
+}
+
+.nav-dot,
+.theme-dot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--hit-block) - 0.45rem);
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+/* Your name is never in the row, so its dot always sits to the left. */
+.site-name .nav-dot {
+  left: calc(var(--hit-inline) - 0.8rem);
+  top: 50%;
+  bottom: auto;
+  margin: -2.5px 0 0;
+}
+
+main {
+  min-width: 0;
+}
+
+/* Content that carries a right-hand column (dates). Stacks when narrow. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.split > .aside {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 62rem) {
+  .page {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    max-width: calc(var(--sidebar) + var(--measure) + var(--aside) + 2 * var(--gutter) + 3rem);
+    padding: var(--space-24) 1.5rem var(--space-16);
+  }
+
+  .page > main,
+  .page > .site-footer {
+    grid-column: 2;
+  }
+
+  .masthead {
+    --menu: var(--text-sm);
+    --name: var(--text-base);
+    --hit-block: 0.125rem;
+    --hit-inline: 0.5rem;
+    display: block;
+    grid-row: 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: var(--space-24);
+    margin: 0;
+  }
+
+  .site-name {
+    display: block;
+    margin-bottom: calc(var(--space-8) - var(--hit-block));
+  }
+
+  .nav ul {
+    flex-direction: column;
+  }
+
+  /* A large tablet: the sidebar, with room for a finger. */
+  @media (pointer: coarse) {
+    .masthead {
+      --hit-block: calc((2.75rem - 1.5 * var(--menu)) / 2);
+    }
+  }
+
+  .nav-dot {
+    left: calc(var(--hit-inline) - 0.8rem);
+    top: 50%;
+    bottom: auto;
+    margin: -2.5px 0 0;
+  }
+
+  .split {
+    grid-template-columns: minmax(0, var(--measure)) var(--aside);
+    column-gap: var(--gutter);
+  }
+
+  .split > .aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /*
+   * Share a baseline with the name in the sidebar: half the difference in line
+   * height, plus the difference in size times the font's own baseline offset.
+   */
+  .title-lg {
+    margin-top: calc(
+      (1.5 * var(--text-sm) - 1.3 * var(--text-lg)) / 2 - var(--baseline) *
+        (var(--text-lg) - var(--text-base))
+    );
+  }
+
+  .measure {
+    max-width: var(--measure);
+  }
+}
+
+/* ----------------------------------------------------------- Entry lists */
+
+.entry-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.entry-list li {
+  border-bottom: 1px solid var(--border);
+}
+
+.entry-list li > :is(a, .row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  padding: 0.6875rem 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.entry-list .title {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.entry-list :is(time, .years, .about) {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.entry-list .about {
+  display: block;
+  margin-top: 0.125rem;
+  text-wrap: pretty;
+}
+
+.entry-list .years {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Years are short enough to stay on the right at every width. */
+.entry-list li > .row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-6);
+  align-items: baseline;
+}
+
+.entry-list a:hover .title {
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 36rem) {
+  .entry-list li > :is(a, .row) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+    align-items: baseline;
+  }
+}
+
+@media (min-width: 62rem) {
+  .entry-list li > :is(a, .row) {
+    grid-template-columns: minmax(0, var(--measure)) var(--aside);
+    column-gap: var(--gutter);
+  }
+
+  .entry-list :is(time, .years) {
+    text-align: right;
+  }
+}
+
+/* With years beside the title, the lines below it use the full width. */
+@media (max-width: 61.99rem) {
+  .entry-list .row > :first-child {
+    display: contents;
+  }
+
+  .entry-list .row .about {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+}
+
+/* ------------------------------------------------------- Section headings */
+
+.section-title {
+  margin: var(--space-12) 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.more {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.more a {
+  color: var(--text-muted);
+}
+
+.more a:hover {
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------- Footer */
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-16);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.site-footer a {
+  color: inherit;
+  text-decoration-color: var(--border-strong);
+}
+
+.site-footer a:hover {
+  color: var(--text);
+}
+
+.site-footer p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+/* Appearance control: three plain text buttons. Hidden without JavaScript,
+   where it could not work and the OS preference applies anyway. */
+.appearance {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+html:not(.js) .appearance {
+  display: none;
+}
+
+.appearance button {
+  --hit-inline: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.appearance button:hover {
+  color: var(--text);
+}
+
+.appearance button {
+  position: relative;
+}
+
+.appearance button[aria-pressed="true"] {
+  color: var(--text);
+}
+
+/* ----------------------------------------------------------- Inline lists */
+
+/* Short links in a row: tags, a project's links. */
+.row-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.row-links a {
+  color: inherit;
+}
+
+.row-links a:hover {
+  color: var(--text);
+}
+
+/* Part of the link, but not underlined: inline-block keeps the line off it. */
+.row-links .count {
+  margin-left: 0.3em;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------------- Touch */
+
+/*
+ * Small links that stand on their own get 44px to a finger. Rows that can wrap
+ * move apart by as much, so no target covers the one above it.
+ */
+@media (max-width: 61.99rem), (pointer: coarse) {
+  .more a,
+  .row-links a {
+    display: inline-block;
+    padding: var(--hit-block) var(--hit-inline);
+    margin: calc(-1 * var(--hit-block)) calc(-1 * var(--hit-inline));
+  }
+
+  .row-links,
+  .site-footer {
+    row-gap: calc(2 * var(--hit-block));
+  }
+
+  .appearance {
+    flex-wrap: wrap;
+    gap: calc(2 * var(--hit-block)) var(--space-4);
+  }
+
+  .appearance button {
+    --hit-inline: 0.5rem;
+  }
+}
+
+/* ----------------------------------------------------------------- Print */
+
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+
+  .nav,
+  .nav-dot,
+  .site-footer,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  .page {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Your name stays, at the top of the first page. */
+  .masthead {
+    display: block;
+    position: static;
+    margin-bottom: var(--space-6);
+  }
+
+  html {
+    font-size: 81.25%; /* 16px on screen is about 10pt on paper */
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  li,
+  figure,
+  pre {
+    break-inside: avoid;
+  }
+}
+
+/* Answer the press itself, not the release. */
+a:active,
+.appearance button:active {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-list .title,
+  .nav a,
+  .appearance button {
+    transition: color 80ms linear;
+  }
+}

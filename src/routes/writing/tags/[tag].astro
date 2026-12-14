@@ -1,0 +1,22 @@
+---
+import { site } from "../../../site.config";
+import { strings } from "../../../i18n";
+import { getTags } from "../../../lib/entries";
+import Section from "../../../layouts/Section.astro";
+import EntryList from "../../../components/EntryList.astro";
+
+export async function getStaticPaths() {
+  const tags = await getTags();
+  return tags.map((tag) => ({ params: { tag: tag.slug }, props: { tag } }));
+}
+
+const { tag } = Astro.props;
+const t = strings(site.lang);
+---
+
+<Section title={t.taggedWith(tag.name)}>
+  <EntryList posts={tag.posts} label={tag.name} />
+  <p class="more">
+    <a href="/writing/">{t.allWriting}</a>
+  </p>
+</Section>

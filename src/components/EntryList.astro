@@ -1,0 +1,23 @@
+---
+import { postHref, type Post } from "../lib/entries";
+import FormattedDate from "./FormattedDate.astro";
+
+export interface Props {
+  posts: Post[];
+  /** Name of the list for screen readers. */
+  label?: string;
+}
+
+const { posts, label } = Astro.props;
+---
+
+<ul class="entry-list" aria-label={label}>
+  {posts.map((post) => (
+    <li>
+      <a href={postHref(post)}>
+        <span class="title">{post.data.title}</span>
+        <FormattedDate date={post.data.date} />
+      </a>
+    </li>
+  ))}
+</ul>

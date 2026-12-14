@@ -1,0 +1,36 @@
+---
+import { site } from "../../site.config";
+import { strings } from "../../i18n";
+import { getPosts, getTags } from "../../lib/entries";
+import Section from "../../layouts/Section.astro";
+import EntryList from "../../components/EntryList.astro";
+
+const t = strings(site.lang);
+const title = site.writing.title ?? t.writing;
+const tags = await getTags();
+---
+
+<Section title={title} description={site.writing.description}>
+  {tags.length > 1 && (
+    <ul class="row-links tags measure" aria-label={t.tags}>
+      {tags.map((tag) => (
+        <li>
+          <a href={`/writing/tags/${tag.slug}/`}>
+            {tag.name}
+            <span class="count" aria-hidden="true">
+              ({tag.posts.length})
+            </span>
+            <span class="sr-only">, {t.posts(tag.posts.length)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+  <EntryList posts={await getPosts()} label={title} />
+</Section>
+
+<style>
+  .tags {
+    margin-bottom: var(--space-6);
+  }
+</style>

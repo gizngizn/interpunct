@@ -1,0 +1,13 @@
+---
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { getPublications } from "../lib/publications";
+import Section from "../layouts/Section.astro";
+import PublicationList from "../components/PublicationList.astro";
+
+const title = site.publications.title ?? strings(site.lang).publications;
+---
+
+<Section title={title} description={site.publications.description} intro>
+  <PublicationList publications={await getPublications()} label={title} />
+</Section>

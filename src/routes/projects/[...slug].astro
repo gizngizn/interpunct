@@ -1,0 +1,19 @@
+---
+import { render } from "astro:content";
+import { getProjects, hasPage } from "../../lib/entries";
+import Project from "../../layouts/Project.astro";
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects
+    .filter(hasPage)
+    .map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+---
+
+<Project project={project}>
+  <Content />
+</Project>

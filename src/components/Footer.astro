@@ -1,0 +1,81 @@
+---
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { features } from "../lib/features";
+
+const t = strings(site.lang);
+
+const year = new Date().getFullYear();
+const years = year > site.since ? `${site.since}–${year}` : `${year}`;
+---
+
+<footer class="site-footer">
+  <p>
+    <span>
+      © {years} {site.name}
+    </span>
+    {features.search && <a href="/search/">{t.search}</a>}
+    {features.writing && <a href="/rss.xml">RSS</a>}
+  </p>
+  <div class="appearance" role="group" aria-label={t.appearance}>
+    <button type="button" data-set-theme="system" aria-pressed="true">
+      {t.system}
+      <span class="theme-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-set-theme="light" aria-pressed="false">
+      {t.light}
+    </button>
+    <button type="button" data-set-theme="dark" aria-pressed="false">
+      {t.dark}
+    </button>
+  </div>
+</footer>
+
+<script is:inline>
+  (function (d) {
+    var buttons = d.querySelectorAll("[data-set-theme]");
+    var dot = d.querySelector(".theme-dot");
+    function read() {
+      try {
+        return localStorage.getItem("theme") || "system";
+      } catch (e) {
+        return d.documentElement.dataset.theme || "system";
+      }
+    }
+    function apply(t) {
+      if (t === "light" || t === "dark") d.documentElement.dataset.theme = t;
+      else delete d.documentElement.dataset.theme;
+      buttons.forEach(function (b) {
+        var on = b.dataset.setTheme === t;
+        b.setAttribute("aria-pressed", String(on));
+        if (on && dot) b.appendChild(dot);
+      });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = b.dataset.setTheme;
+        try {
+          if (t === "system") localStorage.removeItem("theme");
+          else localStorage.setItem("theme", t);
+        } catch (e) {}
+        // Crossfade the change where the browser can, unless motion is reduced.
+        var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!d.startViewTransition || still) return apply(t);
+        d.documentElement.classList.add("theme-switch");
+        d.startViewTransition(function () {
+          apply(t);
+        }).finished.finally(function () {
+          d.documentElement.classList.remove("theme-switch");
+        });
+      });
+    });
+    // Keep other tabs and back/forward-cached pages in step.
+    addEventListener("storage", function (e) {
+      if (e.key === "theme" || e.key === null) apply(read());
+    });
+    addEventListener("pageshow", function () {
+      apply(read());
+    });
+    apply(read());
+  })(document);
+</script>

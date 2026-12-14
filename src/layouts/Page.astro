@@ -1,0 +1,164 @@
+---
+/*
+ * Layout for the pages you write yourself (src/pages/*.md and *.mdx). Everything
+ * is set at the top of the page:
+ *
+ *   layout: ../layouts/Page.astro   required
+ *   title: About                    heading and browser tab; leave out on the home page
+ *   description: …                  for search results and link previews
+ *   hideTitle: true                 keep the heading for screen readers only
+ *   links: true                     your links from src/site.config.ts, after the text
+ *   writing: 5 | all                list the latest posts
+ *   projects: featured | 3 | all    list projects
+ *   publications: 3 | all           list publications
+ *   pdf: true                       a "Save as PDF" button beside the heading
+ *   noindex: true                   keep the page out of search engines
+ *
+ * Lists follow the text in the order above. A list whose section is switched off,
+ * or empty, is left out.
+ */
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { getPosts, getProjects, usesItalics } from "../lib/entries";
+import { getPublications } from "../lib/publications";
+import Base from "./Base.astro";
+import EntryList from "../components/EntryList.astro";
+import Links from "../components/Links.astro";
+import ProjectList from "../components/ProjectList.astro";
+import PublicationList from "../components/PublicationList.astro";
+
+interface Props {
+  frontmatter: {
+    title?: string;
+    description?: string;
+    hideTitle?: boolean;
+    links?: boolean;
+    writing?: number | "all";
+    projects?: number | "all" | "featured";
+    publications?: number | "all";
+    pdf?: boolean;
+    noindex?: boolean;
+  };
+  /** The page's Markdown, passed by Astro. */
+  rawContent?: () => string;
+}
+
+const { frontmatter: fm, rawContent } = Astro.props;
+const t = strings(site.lang);
+const first = <T,>(list: T[], n: number | "all") => (n === "all" ? list : list.slice(0, n));
+
+const allPosts = fm.writing === undefined ? [] : await getPosts();
+const posts = first(allPosts, fm.writing ?? 0);
+const allProjects = fm.projects === undefined ? [] : await getProjects();
+const projects =
+  fm.projects === "featured"
+    ? allProjects.filter((p) => p.data.featured)
+    : first(allProjects, fm.projects ?? 0);
+const allPublications = fm.publications === undefined ? [] : await getPublications();
+const publications = first(allPublications, fm.publications ?? 0);
+---
+
+<Base
+  title={fm.title}
+  description={fm.description}
+  noindex={fm.noindex}
+  preloadItalic={usesItalics(rawContent?.())}
+>
+  <article>
+    <div class:list={["heading", { measure: fm.pdf }]}>
+      <h1 class={fm.hideTitle ? "visually-hidden" : "page-title title-lg"}>
+        {fm.title ?? site.name}
+      </h1>
+      {fm.pdf && (
+        <button type="button" class="save-pdf no-print" onclick="print()">
+          {t.savePdf}
+        </button>
+      )}
+    </div>
+    <div class="prose measure">
+      <slot />
+    </div>
+    {fm.links && site.links.length > 0 && <Links />}
+
+    {posts.length > 0 && (
+      <section>
+        <h2 class="section-title">{site.writing.title ?? t.writing}</h2>
+        <EntryList posts={posts} label={site.writing.title ?? t.writing} />
+        {posts.length < allPosts.length && (
+          <p class="more">
+            <a href="/writing/">{t.allWriting}</a>
+          </p>
+        )}
+      </section>
+    )}
+
+    {projects.length > 0 && (
+      <section>
+        <h2 class="section-title">{site.projects.title ?? t.projects}</h2>
+        <ProjectList projects={projects} label={site.projects.title ?? t.projects} />
+        {projects.length < allProjects.length && (
+          <p class="more">
+            <a href="/projects/">{t.allProjects}</a>
+          </p>
+        )}
+      </section>
+    )}
+
+    {publications.length > 0 && (
+      <section>
+        <h2 class="section-title">{site.publications.title ?? t.publications}</h2>
+        <PublicationList publications={publications} />
+        {publications.length < allPublications.length && (
+          <p class="more">
+            <a href="/publications/">{t.allPublications(allPublications.length)}</a>
+          </p>
+        )}
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .heading:has(.page-title) {
+    margin-bottom: var(--space-6);
+  }
+
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /* Opens the browser's print dialog, where every system can save a PDF. */
+  .save-pdf {
+    flex: none;
+    padding: var(--hit-block) var(--hit-inline);
+    margin: calc(-1 * var(--hit-block)) calc(-1 * var(--hit-inline));
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    text-decoration: underline 1px var(--link-underline);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .save-pdf:hover {
+    color: var(--text);
+    text-decoration-color: var(--link-underline-hover);
+  }
+
+  :global(html:not(.js)) .save-pdf {
+    display: none;
+  }
+
+  /* No visible title: the text itself lines up with the name in the sidebar. */
+  @media (min-width: 62rem) {
+    .heading:has(.visually-hidden) + .prose {
+      margin-top: calc((1.5 * var(--text-sm) - var(--leading-prose) * var(--text-base)) / 2);
+    }
+  }
+</style>

@@ -1,0 +1,29 @@
+---
+import { projectHref, projectYears, type Project } from "../lib/entries";
+
+export interface Props {
+  projects: Project[];
+  /** Name of the list for screen readers. */
+  label?: string;
+}
+
+const { projects, label } = Astro.props;
+---
+
+<ul class="entry-list" aria-label={label}>
+  {projects.map((project) => {
+    const href = projectHref(project);
+    const Row = href ? "a" : "div";
+    return (
+      <li>
+        <Row class="row" href={href}>
+          <span>
+            <span class="title">{project.data.title}</span>
+            <span class="about">{project.data.description}</span>
+          </span>
+          <span class="years">{projectYears(project)}</span>
+        </Row>
+      </li>
+    );
+  })}
+</ul>

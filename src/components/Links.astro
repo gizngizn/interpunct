@@ -1,0 +1,79 @@
+---
+/** Your links from src/site.config.ts, each with an icon. */
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { iconFor } from "../lib/icons";
+---
+
+<ul class="links" aria-label={strings(site.lang).links}>
+  {site.links.map(({ label, href }) => {
+    const icon = iconFor(href);
+    return (
+      <li>
+        <a href={href} rel={href.startsWith("http") ? "me" : undefined}>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            {...(icon.stroke
+              ? {
+                  fill: "none",
+                  stroke: "currentColor",
+                  "stroke-width": 1.9,
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                }
+              : { fill: "currentColor" })}
+          >
+            <path d={icon.path} />
+          </svg>
+          {label}
+        </a>
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .links {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-6) 0 0;
+    padding: 0;
+    list-style: none;
+    line-height: var(--leading-prose);
+  }
+
+  li {
+    display: flex;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    min-width: 0;
+    overflow-wrap: anywhere; /* a long address breaks rather than widen the page */
+    padding-block: 0.175em;
+    margin-block: -0.175em;
+  }
+
+  svg {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 61.99rem), (pointer: coarse) {
+    .links {
+      --pad: calc((2.75rem - var(--leading-prose) * var(--text-base)) / 2);
+      gap: 0;
+      margin-block: calc(var(--space-6) - var(--pad)) calc(-1 * var(--pad));
+    }
+
+    a {
+      padding-block: var(--pad);
+      margin-block: 0;
+    }
+  }
+</style>

@@ -1,0 +1,153 @@
+---
+import type { MarkdownHeading } from "astro";
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { features } from "../lib/features";
+import { postHref, readingMinutes, tagHref, usesItalics, type Post } from "../lib/entries";
+import Base from "./Base.astro";
+import Contents from "../components/Contents.astro";
+import FormattedDate from "../components/FormattedDate.astro";
+
+export interface Props {
+  post: Post;
+  headings: MarkdownHeading[];
+  newer?: Post;
+  older?: Post;
+}
+
+const { post, headings, newer, older } = Astro.props;
+const { title, description, date, updated, image, tags } = post.data;
+const t = strings(site.lang);
+
+const outline = headings.filter((h) => h.depth <= 3 && h.depth > 1 && h.slug !== "footnote-label");
+const enough = site.writing.contents !== false && outline.length >= site.writing.contents;
+const contents = enough && post.data.contents;
+const tagged = features.tags && tags.length > 0;
+const card = image?.src ?? (features.socialImages ? `/og/writing/${post.id}.png` : undefined);
+---
+
+<Base
+  title={title}
+  description={description}
+  type="article"
+  published={date}
+  updated={updated}
+  image={card}
+  preloadItalic={usesItalics(post.body)}
+>
+  <article>
+    <header class="split post-header">
+      <h1 class="entry-title title-lg">{title}</h1>
+      <p class="aside">
+        <FormattedDate date={date} />
+        {updated && (
+          <span>
+            {t.updated} <FormattedDate date={updated} />
+          </span>
+        )}
+        {site.writing.readingTime && <span>{t.minutes(readingMinutes(post.body))}</span>}
+      </p>
+    </header>
+    <div class="split">
+      {contents && <Contents headings={outline} />}
+      <div class="prose measure">
+        <slot />
+      </div>
+    </div>
+
+    {tagged && (
+      <ul class="row-links tags measure" aria-label={t.tags}>
+        {tags.map((tag) => (
+          <li>
+            <a href={tagHref(tag)}>{tag}</a>
+          </li>
+        ))}
+      </ul>
+    )}
+
+    {site.writing.adjacent && (newer || older) && (
+      <nav class="adjacent measure no-print" aria-label={t.adjacentPosts}>
+        {older && (
+          <a href={postHref(older)} rel="prev">
+            <span>{t.older}</span>
+            {older.data.title}
+          </a>
+        )}
+        {newer && (
+          <a class="newer" href={postHref(newer)} rel="next">
+            <span>{t.newer}</span>
+            {newer.data.title}
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+</Base>
+
+<style>
+  .post-header {
+    margin-bottom: var(--space-8);
+  }
+
+  .aside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    margin-top: var(--space-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tags {
+    margin-top: var(--space-12);
+  }
+
+  .adjacent {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+    margin-top: var(--space-12);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .tags + .adjacent {
+    margin-top: var(--space-6);
+  }
+
+  .adjacent a {
+    font-weight: 500;
+    text-decoration: none;
+    text-wrap: pretty;
+  }
+
+  .adjacent a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--link-underline);
+    text-decoration-thickness: 1px;
+  }
+
+  .adjacent span {
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
+
+  .newer {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  @media (min-width: 62rem) {
+    .post-header {
+      align-items: baseline;
+    }
+
+    .aside {
+      display: grid;
+      margin-top: 0;
+      /* Flush right, like the dates in lists. */
+      text-align: right;
+    }
+  }
+</style>

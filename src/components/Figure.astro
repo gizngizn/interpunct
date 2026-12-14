@@ -1,0 +1,32 @@
+---
+/**
+ * An optimised image with a caption, for MDX posts:
+ *
+ *   import Figure from "../../components/Figure.astro";
+ *   import chart from "./chart.png";
+ *   <Figure src={chart} alt="…">Caption text, may contain *Markdown*.</Figure>
+ *
+ * In plain Markdown, put an emphasised line directly under an image instead;
+ * typography.css styles it as a caption.
+ */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+export interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** Rendered width in CSS pixels; defaults to the reading column. */
+  width?: number;
+}
+
+const { src, alt, width = 576 } = Astro.props;
+---
+
+<figure>
+  <Image src={src} alt={alt} width={width} />
+  {Astro.slots.has("default") && (
+    <figcaption>
+      <slot />
+    </figcaption>
+  )}
+</figure>

@@ -1,0 +1,148 @@
+---
+import { Font } from "astro:assets";
+import { site } from "../site.config";
+import { dotFavicon, ownFavicon } from "../lib/favicon";
+import { features, siteTitle } from "../lib/features";
+import "../styles/fonts.css";
+import "../styles/tokens.css";
+import "../styles/global.css";
+import "../styles/typography.css";
+import "../styles/motion.css";
+
+export interface Props {
+  /** Page title without the site suffix. Omit on the homepage. */
+  title?: string;
+  description?: string;
+  /** Absolute or root-relative image URL for social cards. */
+  image?: string;
+  type?: "website" | "article";
+  published?: Date;
+  updated?: Date;
+  noindex?: boolean;
+  /** Preload the italic font too, for pages known to use it. */
+  preloadItalic?: boolean;
+}
+
+const {
+  title,
+  description = site.description,
+  image = features.socialImages ? "/og/site.png" : undefined,
+  type = "website",
+  published,
+  updated,
+  noindex = false,
+  preloadItalic = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} — ${siteTitle}` : siteTitle;
+const styles = `:root{--dot:${site.dot}}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const icon = ownFavicon() ?? dotFavicon;
+const imageURL = image ? new URL(image, Astro.site).href : undefined;
+const jsonLd =
+  type === "article"
+    ? JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: title,
+        description,
+        url: canonical.href,
+        datePublished: published?.toISOString(),
+        dateModified: (updated ?? published)?.toISOString(),
+        author: { "@type": "Person", name: site.name, url: new URL("/", Astro.site).href },
+        ...(imageURL ? { image: imageURL } : {}),
+      })
+    : undefined;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+{/* Before anything paints: apply a stored appearance choice, flag that JS runs. */}
+<script is:inline>
+  (function (d) {
+    d.classList.add("js");
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") d.dataset.theme = t;
+    } catch (e) {}
+  })(document.documentElement);
+</script>
+{/*
+ * View transitions: a post's title glides between the list and the article.
+ * Only the title actually involved gets a transition name, so the cost does
+ * not grow with the number of posts. Does nothing where unsupported.
+ */}
+<script is:inline>
+  (function () {
+    function title(url) {
+      var a = document.querySelector('.entry-list a[href="' + new URL(url).pathname + '"]');
+      return a && a.querySelector(".title");
+    }
+    function name(el, vt) {
+      if (!el || !vt) return;
+      el.style.viewTransitionName = "post-title";
+      vt.finished.finally(function () {
+        el.style.viewTransitionName = "";
+      });
+    }
+    addEventListener("pageswap", function (e) {
+      if (e.viewTransition && e.activation) name(title(e.activation.entry.url), e.viewTransition);
+    });
+    addEventListener("pagereveal", function (e) {
+      var from = window.navigation && navigation.activation && navigation.activation.from;
+      if (e.viewTransition && from) name(title(from.url), e.viewTransition);
+    });
+  })();
+</script>
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex" />}
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)" />
+<style is:inline set:html={styles} />
+<Font cssVariable="--font-face-upright" />
+<Font
+  cssVariable="--font-face"
+  preload={preloadItalic ? [{ style: "normal" }, { style: "italic" }] : [{ style: "normal" }]}
+/>
+{/*
+ * Prefetch a same-origin page when the pointer rests on a link to it (or on
+ * pointerdown/touch). The browser does it natively: no JavaScript, ignored
+ * where unsupported.
+ */}
+<script is:inline type="speculationrules">
+  {
+    "prefetch": [
+      {
+        "where": {
+          "and": [
+            { "href_matches": "/*" },
+            { "not": { "href_matches": "/*.xml" } },
+            { "not": { "selector_matches": "[rel~=nofollow], [download]" } }
+          ]
+        },
+        "eagerness": "moderate"
+      }
+    ]
+  }
+</script>
+<link rel="icon" href={icon.href} type={icon.type} />
+{features.writing && (
+  <link rel="alternate" type="application/rss+xml" title={siteTitle} href="/rss.xml" />
+)}
+<link rel="sitemap" href="/sitemap-index.xml" />
+<meta name="author" content={site.name} />
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={siteTitle} />
+<meta property="og:locale" content={site.dateLocale.replace("-", "_")} />
+<meta property="og:title" content={title ?? siteTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+{imageURL && <meta property="og:image" content={imageURL} />}
+<meta name="twitter:card" content={imageURL ? "summary_large_image" : "summary"} />
+{published && <meta property="article:published_time" content={published.toISOString()} />}
+{updated && <meta property="article:modified_time" content={updated.toISOString()} />}
+{jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}

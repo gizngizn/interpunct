@@ -1,0 +1,22 @@
+---
+import { site } from "../../../site.config";
+import { strings } from "../../../i18n";
+import { getTags } from "../../../lib/entries";
+import Section from "../../../layouts/Section.astro";
+
+const t = strings(site.lang);
+const tags = await getTags();
+---
+
+<Section title={t.tags}>
+  <ul class="entry-list" aria-label={t.tags}>
+    {tags.map((tag) => (
+      <li>
+        <a href={`/writing/tags/${tag.slug}/`}>
+          <span class="title">{tag.name}</span>
+          <span class="years">{t.posts(tag.posts.length)}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Section>

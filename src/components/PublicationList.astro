@@ -1,0 +1,174 @@
+---
+import type { Publication } from "../lib/publications";
+import { site } from "../site.config";
+import { strings } from "../i18n";
+
+export interface Props {
+  publications: Publication[];
+  label?: string;
+}
+
+const { publications, label = strings(site.lang).publications } = Astro.props;
+
+/** "25(12):1452–1461", "128:104433", "25" … */
+function citation(p: Publication): string {
+  let s = p.volume ?? "";
+  if (p.issue) s += `(${p.issue})`;
+  if (p.pages) s += s ? `:${p.pages}` : p.pages;
+  return s;
+}
+---
+
+<ol class="publication-list" aria-label={label}>
+  {publications.map((p) => (
+    <li>
+      <div class="body">
+        {p.url ? (
+          <a class="title" href={p.url}>
+            {p.title}
+          </a>
+        ) : (
+          <span class="title">{p.title}</span>
+        )}
+        {p.authors.length > 0 && (
+          <p class="authors">
+            {p.authors.map((a, i) => (
+              <>
+                {i > 0 && ", "}
+                {a.self ? <strong>{a.name}</strong> : a.name}
+              </>
+            ))}
+          </p>
+        )}
+        {p.journal && (
+          <p class="source">
+            {p.journal}
+            {citation(p) && ` ${citation(p)}`}
+          </p>
+        )}
+        {p.links && (
+          <p class="links">
+            {p.links.map((l) => (
+              <a href={l.href} aria-label={`${l.label}: ${p.title}`}>
+                {l.label}
+              </a>
+            ))}
+          </p>
+        )}
+      </div>
+      {p.year && <span class="year">{p.year}</span>}
+    </li>
+  ))}
+</ol>
+
+<style>
+  .publication-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+    align-items: baseline;
+    padding: 0.6875rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title {
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: none;
+    text-wrap: pretty;
+  }
+
+  a.title:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--link-underline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .authors,
+  .source,
+  .links,
+  .year {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .authors {
+    margin-top: 0.125rem;
+  }
+
+  .authors strong {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .links {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: 0.125rem;
+  }
+
+  .links a {
+    color: inherit;
+  }
+
+  .links a:hover {
+    color: var(--text);
+  }
+
+  .year {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 61.99rem) {
+    /* The year sits beside the title; everything below uses the full width. */
+    .body {
+      display: contents;
+    }
+
+    .body > :not(.title) {
+      grid-column: 1 / -1;
+    }
+
+    .year {
+      grid-area: 1 / 2;
+    }
+  }
+
+  @media (max-width: 61.99rem), (pointer: coarse) {
+    a.title {
+      display: block;
+      padding-block: 0.6875rem;
+      margin-block: -0.6875rem;
+    }
+
+    .links {
+      gap: var(--space-4);
+    }
+
+    .links a {
+      padding: var(--hit-block) var(--hit-inline);
+      margin: calc(-1 * var(--hit-block)) calc(-1 * var(--hit-inline));
+    }
+  }
+
+  /* Same columns as the other lists, so years line up with dates. */
+  @media (min-width: 62rem) {
+    li {
+      grid-template-columns: minmax(0, var(--measure)) var(--aside);
+      column-gap: var(--gutter);
+    }
+
+    .year {
+      text-align: right;
+    }
+  }
+</style>

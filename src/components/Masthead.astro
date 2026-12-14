@@ -1,0 +1,38 @@
+---
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { nav } from "../lib/features";
+
+const t = strings(site.lang);
+
+const path = Astro.url.pathname;
+---
+
+<header class="masthead">
+  <a class="site-name" href="/" aria-current={path === "/" ? "page" : undefined}>
+    {site.name}
+    {path === "/" && <span class="nav-dot" aria-hidden="true" />}
+  </a>
+  {nav.length > 0 && (
+    <nav class="nav" aria-label={t.mainMenu}>
+      <ul>
+        {nav.map(({ label, href }) => {
+          const current = path === href;
+          const inSection = !current && href !== "/" && path.startsWith(href);
+          return (
+            <li>
+              <a
+                href={href}
+                aria-current={current ? "page" : undefined}
+                class={inSection ? "in-section" : undefined}
+              >
+                {label}
+                {(current || inSection) && <span class="nav-dot" aria-hidden="true" />}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  )}
+</header>

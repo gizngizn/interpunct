@@ -1,0 +1,73 @@
+---
+/**
+ * One line of a CV, for MDX pages:
+ *
+ *   import Entry from "../components/Entry.astro";
+ *   <Entry title="Research Fellow" place="University of Somewhere" when="2021–">
+ *     What you did there. Optional.
+ *   </Entry>
+ */
+export interface Props {
+  title: string;
+  place?: string;
+  when?: string;
+  href?: string;
+}
+
+const { title, place, when, href } = Astro.props;
+---
+
+<div class="cv-entry">
+  <p class="what">
+    {href ? <a href={href}>{title}</a> : <strong>{title}</strong>}
+    {place && <span class="place">{place}</span>}
+  </p>
+  {when && <p class="when">{when}</p>}
+  {Astro.slots.has("default") && (
+    <div class="detail">
+      <slot />
+    </div>
+  )}
+</div>
+
+<style>
+  .cv-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+    align-items: baseline;
+    padding: 0.6875rem 0;
+    border-bottom: 1px solid var(--border);
+    line-height: var(--leading-normal);
+    break-inside: avoid;
+  }
+
+  .cv-entry + :global(.cv-entry) {
+    margin-top: 0;
+  }
+
+  .what > :first-child {
+    font-weight: 500;
+  }
+
+  .place {
+    display: block;
+    margin-top: 0.125rem;
+  }
+
+  .place,
+  .when,
+  .detail {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .when {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detail {
+    grid-column: 1 / -1;
+    margin-top: var(--space-1);
+  }
+</style>

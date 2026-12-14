@@ -1,0 +1,86 @@
+---
+import { Image } from "astro:assets";
+import { site } from "../site.config";
+import { strings } from "../i18n";
+import { features } from "../lib/features";
+import { projectYears, usesItalics, type Project } from "../lib/entries";
+import { SIZES } from "../lib/image-sizes.mjs";
+import Base from "./Base.astro";
+
+export interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const { title, description, url, repo, image, imageAlt } = project.data;
+const t = strings(site.lang);
+const card = image?.src ?? (features.socialImages ? `/og/projects/${project.id}.png` : undefined);
+---
+
+<Base
+  title={title}
+  description={description}
+  image={card}
+  preloadItalic={usesItalics(project.body)}
+>
+  <article>
+    <header class="split project-header">
+      <h1 class="entry-title title-lg">{title}</h1>
+      <p class="aside tabular">{projectYears(project)}</p>
+    </header>
+    <p class="about measure">{description}</p>
+    {(url || repo) && (
+      <ul class="row-links" aria-label={t.links}>
+        {url && (
+          <li>
+            <a href={url}>{t.visit}</a>
+          </li>
+        )}
+        {repo && (
+          <li>
+            <a href={repo}>{t.source}</a>
+          </li>
+        )}
+      </ul>
+    )}
+    {image && (
+      <div class="prose measure picture">
+        <Image src={image} alt={imageAlt ?? ""} width={576} sizes={SIZES} loading="eager" />
+      </div>
+    )}
+    <div class="prose measure text">
+      <slot />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .aside {
+    margin-top: var(--space-1);
+  }
+
+  .about {
+    margin-top: var(--space-2);
+    color: var(--text-muted);
+  }
+
+  .row-links {
+    margin-top: var(--space-2);
+  }
+
+  .picture,
+  .text {
+    margin-top: var(--space-8);
+  }
+
+  @media (min-width: 62rem) {
+    .project-header {
+      align-items: baseline;
+    }
+
+    .aside {
+      margin-top: 0;
+      text-align: right;
+    }
+  }
+</style>
